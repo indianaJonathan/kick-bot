@@ -2,7 +2,7 @@
   "name": "kick-chat-bot",
   "description": "Auto-envio de emotes no chat da Kick em intervalo configurável",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "scripts": {
     "dev": "wxt",
