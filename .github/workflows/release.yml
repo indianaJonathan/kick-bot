@@ -1,0 +1,40 @@
+# Publica o zip da extensão numa GitHub Release quando uma tag `v*` é criada.
+#
+# É o caminho de distribuição escolhido: gratuito, sem loja e sem taxa. Quem
+# instala baixa o zip, descompacta e carrega sem compactação — não precisa de
+# Node nem pnpm.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Lê a versão do pnpm do campo `packageManager` do package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # O mesmo gate de sempre, antes de publicar artefato: nada sai daqui sem
+      # typecheck, lint, teste e build limpos.
+      - run: pnpm verify
+
+      - run: pnpm zip
+
+      - name: Criar a release com o zip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" .output/*.zip --generate-notes
