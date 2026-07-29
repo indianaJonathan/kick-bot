@@ -87,8 +87,9 @@ local.
 ## Git
 
 - Uma única branch permanente: **`main`**, com remote em `github.com/indianaJonathan/kick-bot`
-  (privado). O remote é backup e sincronização, **não** camada de revisão: sem PR e sem branch de
-  integração — é uma pessoa mexendo numa ferramenta pessoal, e isso aqui seria cerimônia sem função.
+  (público). O remote é backup, sincronização e distribuição, **não** camada de revisão: sem PR e sem
+  branch de integração — é uma pessoa mexendo numa ferramenta pessoal, e isso aqui seria cerimônia
+  sem função.
 - Branch de trabalho a partir da `main` para cada bloco de trabalho, com prefixo: `feat/`, `fix/`,
   `chore/`, `refactor/`, `docs/`, `test/`. Merge na `main` com o `pnpm verify` limpo, e push da
   `main`. Branch de trabalho não vai para o remote.
