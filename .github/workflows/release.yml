@@ -1,40 +1,129 @@
-# Publica o zip da extensão numa GitHub Release quando uma tag `v*` é criada.
+# Versão e release automáticos, derivados das mensagens de commit.
 #
-# É o caminho de distribuição escolhido: gratuito, sem loja e sem taxa. Quem
-# instala baixa o zip, descompacta e carrega sem compactação — não precisa de
-# Node nem pnpm.
+# Roda a cada push na `main`. Lê os Conventional Commits desde a última tag e
+# decide o bump: `feat` → minor, `fix`/`perf` → patch, `!` ou BREAKING CHANGE →
+# major. Qualquer outra coisa (`docs`, `chore`, `test`, `refactor`) **não gera
+# release** — é o que evita uma release por vírgula mexida.
+#
+# Publica só se o `pnpm verify` passar. E como o bump é commitado aqui, depois de
+# uma release a `main` local fica atrás: dê `git pull` antes do próximo trabalho.
 name: release
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+  # Escape hatch: forçar um bump que as mensagens não pediriam.
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Bump a forçar
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
 
 permissions:
   contents: write
 
+# Duas releases ao mesmo tempo se atropelariam no push da tag.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  zip:
+  release:
     runs-on: ubuntu-latest
     steps:
+      # `fetch-depth: 0` porque precisamos das tags e do histórico para decidir.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      # Lê a versão do pnpm do campo `packageManager` do package.json.
+      - name: Decidir o bump pelas mensagens de commit
+        id: decidir
+        env:
+          FORCADO: ${{ inputs.bump || 'auto' }}
+        run: |
+          set -euo pipefail
+          ultima=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          if [ -n "$ultima" ]; then faixa="$ultima..HEAD"; else faixa="HEAD"; fi
+          echo "última tag: ${ultima:-nenhuma} · faixa: $faixa"
+
+          if [ "$FORCADO" != "auto" ]; then
+            bump="$FORCADO"
+          else
+            msgs=$(git log --format='%s%n%b' "$faixa")
+            # `!` antes dos dois-pontos, ou BREAKING CHANGE no corpo. Num projeto
+            # 0.x isso salta para 1.0.0, e saltar é ato deliberado de quem escreveu
+            # o `!`.
+            if grep -qE '^[a-z]+(\([^)]*\))?!:|^BREAKING CHANGE' <<<"$msgs"; then
+              bump=major
+            elif grep -qE '^feat(\([^)]*\))?:' <<<"$msgs"; then
+              bump=minor
+            elif grep -qE '^(fix|perf)(\([^)]*\))?:' <<<"$msgs"; then
+              bump=patch
+            else
+              bump=none
+            fi
+          fi
+          echo "bump: $bump"
+          echo "bump=$bump" >> "$GITHUB_OUTPUT"
+
       - uses: pnpm/action-setup@v4
+        if: steps.decidir.outputs.bump != 'none'
 
       - uses: actions/setup-node@v4
+        if: steps.decidir.outputs.bump != 'none'
         with:
           node-version: 22
           cache: pnpm
 
-      - run: pnpm install --frozen-lockfile
+      - if: steps.decidir.outputs.bump != 'none'
+        run: pnpm install --frozen-lockfile
 
-      # O mesmo gate de sempre, antes de publicar artefato: nada sai daqui sem
-      # typecheck, lint, teste e build limpos.
-      - run: pnpm verify
+      # O gate de sempre. Nada é publicado sem typecheck, lint, testes e build.
+      - if: steps.decidir.outputs.bump != 'none'
+        run: pnpm verify
 
-      - run: pnpm zip
+      - name: Subir a versão no package.json
+        if: steps.decidir.outputs.bump != 'none'
+        id: versao
+        env:
+          BUMP: ${{ steps.decidir.outputs.bump }}
+        run: |
+          set -euo pipefail
+          nova=$(node -e "
+            const fs = require('fs');
+            const arquivo = 'package.json';
+            const pkg = JSON.parse(fs.readFileSync(arquivo, 'utf8'));
+            const [maior, menor, correcao] = pkg.version.split('.').map(Number);
+            const bump = process.env.BUMP;
+            pkg.version =
+              bump === 'major' ? \`\${maior + 1}.0.0\`
+              : bump === 'minor' ? \`\${maior}.\${menor + 1}.0\`
+              : \`\${maior}.\${menor}.\${correcao + 1}\`;
+            fs.writeFileSync(arquivo, JSON.stringify(pkg, null, 2) + '\n');
+            process.stdout.write(pkg.version);
+          ")
+          echo "nova versão: $nova"
+          echo "versao=$nova" >> "$GITHUB_OUTPUT"
 
-      - name: Criar a release com o zip
+      # Depois do bump, para o manifest do zip levar a versão certa.
+      - if: steps.decidir.outputs.bump != 'none'
+        run: pnpm zip
+
+      - name: Commitar, tagear e publicar
+        if: steps.decidir.outputs.bump != 'none'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "$GITHUB_REF_NAME" .output/*.zip --generate-notes
+          VERSAO: ${{ steps.versao.outputs.versao }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add package.json
+          git commit -m "chore(release): v$VERSAO"
+          git tag "v$VERSAO"
+          # Push feito com o GITHUB_TOKEN não dispara workflow de novo, então isto
+          # não se auto-alimenta.
+          git push origin HEAD:main --follow-tags
+          gh release create "v$VERSAO" .output/*.zip --generate-notes

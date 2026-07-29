@@ -80,9 +80,8 @@ popup não agenda nada e não é dono de estado (o storage é a fonte de verdade
 pnpm verify   # typecheck + lint + test + build
 ```
 
-Se falhar, corrigir antes de commitar. O workflow de release roda o mesmo `verify`, mas **só quando
-uma tag é criada** — ele é última linha de defesa antes de publicar artefato, não substituto do gate
-local.
+Se falhar, corrigir antes de commitar. O CI roda o mesmo `verify` a cada push na `main`, mas como
+última linha de defesa antes de publicar artefato — não como substituto do gate local.
 
 ## Git
 
@@ -93,7 +92,13 @@ local.
 - Branch de trabalho a partir da `main` para cada bloco de trabalho, com prefixo: `feat/`, `fix/`,
   `chore/`, `refactor/`, `docs/`, `test/`. Merge na `main` com o `pnpm verify` limpo, e push da
   `main`. Branch de trabalho não vai para o remote.
-- Commits em **Conventional Commits** (`feat(scheduler): ...`, `fix(adapter): ...`).
+- Commits em **Conventional Commits** (`feat(scheduler): ...`, `fix(adapter): ...`). Isso não é
+  estética: **a versão sai daí**. `feat` → minor, `fix`/`perf` → patch, `!` ou `BREAKING CHANGE` →
+  major, e qualquer outro tipo não gera release.
+- **Release é automática.** Todo push na `main` com commit releasável faz o CI subir a versão no
+  `package.json`, commitar `chore(release): vX.Y.Z`, tagear e publicar o zip. Consequência prática:
+  depois de uma release a `main` local fica atrás — **dê `git pull` antes do próximo trabalho**. Para
+  publicar sem commit releasável, use o `workflow_dispatch` do workflow com o bump escolhido.
 - **Não assinar commits nem PRs.** Sem trailer `Co-Authored-By` de ferramenta/agente, sem rodapé
   "Generated with ...". Mensagem e corpo contêm só o conteúdo técnico.
 

@@ -130,6 +130,11 @@ pnpm test:watch    # em watch
 pnpm check         # formata e corrige o que o Biome consegue
 ```
 
+Publicar versão nova não tem passo manual: a cada push na `main`, o CI lê os Conventional Commits
+desde a última tag, decide o bump (`feat` → minor, `fix`/`perf` → patch, `!` → major), roda o
+`verify` e só então sobe a versão, tagea e publica o zip. Commit de `docs` ou `chore` não gera
+release.
+
 - Convenções, regras de arquitetura, as quatro falhas de origem e fluxo de git:
   [`AGENTS.md`](AGENTS.md)
 - O que foi medido no DOM e nas rotas da Kick, com data e versão do Chrome:
