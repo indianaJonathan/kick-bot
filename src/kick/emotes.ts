@@ -29,6 +29,21 @@ const KIND_POR_GRUPO: Record<string, EmoteKind> = {
 };
 
 /**
+ * O `id` é interpolado em URL (`emoteImageUrl`) e em seletor CSS
+ * (`emoteImageSelector`), então só passa o que é seguro nos dois: um id com `"`
+ * ou `]` faria o `querySelector` do `verify.ts` lançar, e um com `/` ou `..`
+ * apontaria o `src` para outro caminho do CDN.
+ */
+const FORMATO_DE_ID = /^[A-Za-z0-9_-]{1,32}$/;
+
+/**
+ * O `name` vai literal dentro do token (`[emote:<id>:<name>]`), que é o `content`
+ * da mensagem. `]`, `[` ou quebra de linha no nome quebram o token e fazem o
+ * resto virar texto solto no chat.
+ */
+const FORMATO_DE_NOME = /^[^[\]\p{Cc}]{1,64}$/u;
+
+/**
  * Normaliza o corpo de `GET /emotes/<slug>`, que é um array heterogêneo de
  * quatro grupos — formato medido no spike, em `docs/kick-notes.md`.
  *
@@ -59,7 +74,8 @@ export function normalizeEmoteCatalog(payload: unknown): EmoteRef[] {
           : typeof item?.id === 'string' && item.id !== ''
             ? item.id
             : null;
-      if (id === null || typeof item?.name !== 'string' || item.name === '') continue;
+      if (id === null || !FORMATO_DE_ID.test(id)) continue;
+      if (typeof item?.name !== 'string' || !FORMATO_DE_NOME.test(item.name)) continue;
       if (porId.has(id)) continue;
       porId.set(id, {
         id,

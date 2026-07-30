@@ -1,3 +1,14 @@
 allowBuilds:
   esbuild: true
   spawn-sync: false
+
+# Advisories em dependência transitiva do `wxt` (via `web-ext-run`), todas de
+# dev: nada disso vai no zip. Cada linha existe para um advisory concreto e sai
+# daqui quando o `wxt` subir a sua.
+overrides:
+  # GHSA-w7jw-789q-3m8p (crítico) + GHSA-395f-4hp3-45gv (DoS no parse)
+  shell-quote: ^1.10.0
+  # GHSA-ph9p-34f9-6g65: path traversal no prefix/postfix
+  tmp: ^0.2.7
+  # GHSA-xcpc-8h2w-3j85: zip forjado aloca 4GB
+  adm-zip: ^0.6.0
