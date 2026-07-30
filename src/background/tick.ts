@@ -17,8 +17,39 @@ export async function runTick(): Promise<void> {
   rodando = true;
   try {
     await tick();
+  } catch (erro) {
+    await registrarErroDeCiclo(erro);
   } finally {
     rodando = false;
+  }
+}
+
+/**
+ * O ciclo inteiro roda em `void runTick()`, atrás de um listener de alarme: uma
+ * exceção aqui rejeitava a promessa sem ninguém para observar, e o alarme podia
+ * nem existir mais — bot parado com badge verde e nada no painel de Atividade.
+ *
+ * Então a exceção entra no log, conta como falha (o que traz o backoff e a pausa
+ * dos três erros seguidos) e passa por `reconcile`, que é quem restabelece a
+ * invariante do alarme e pinta o badge.
+ */
+async function registrarErroDeCiclo(erro: unknown): Promise<void> {
+  const detalhe = erro instanceof Error ? erro.message : String(erro);
+  try {
+    await updateRuntime((atual) => {
+      const falhas = atual.consecutiveFailures + 1;
+      return {
+        ...atual,
+        status: falhas >= MAX_CONSECUTIVE_FAILURES ? 'PAUSED_ERRORS' : 'ARMED',
+        consecutiveFailures: falhas,
+        log: appendLog(atual.log, { at: Date.now(), kind: 'error', detail: detalhe }),
+      };
+    });
+    await reconcile('exceção no tick');
+  } catch (aoRegistrar) {
+    // O próprio registro depende de storage e de alarme; se isso também cair, o
+    // console é o último lugar onde o motivo ainda aparece.
+    console.error(`[kick-chat-bot] tick falhou (${detalhe}) e o registro também`, aoRegistrar);
   }
 }
 

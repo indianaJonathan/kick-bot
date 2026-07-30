@@ -67,6 +67,11 @@ function Linha({ entrada }: { entrada: LogEntry }) {
       </span>
     );
   }
+  if (entrada.kind === 'error') {
+    return (
+      <span className="min-w-0 break-words text-amber-300">erro no ciclo · {entrada.detail}</span>
+    );
+  }
   return (
     <span className="min-w-0 break-words text-amber-300">
       parou{entrada.detail ? `: ${entrada.detail}` : ` (${entrada.status})`}
@@ -81,7 +86,12 @@ function Linha({ entrada }: { entrada: LogEntry }) {
  * tipo e o mesmo emote.
  */
 function chave(entrada: LogEntry): string {
-  const alvo = entrada.kind === 'blocked' ? entrada.status : entrada.emoteName;
+  const alvo =
+    entrada.kind === 'blocked'
+      ? entrada.status
+      : entrada.kind === 'error'
+        ? entrada.detail
+        : entrada.emoteName;
   return `${entrada.at}-${entrada.kind}-${alvo}`;
 }
 

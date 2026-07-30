@@ -95,6 +95,7 @@ esvaziou), e o motivo de cada parada:
 | `Parado: canal fora da sua lista` | o canal foi removido da lista com o bot rodando |
 | `Parado: você não está logado` | a sessão da Kick caiu naquela aba |
 | `Parado: o chat da Kick mudou` | um seletor obrigatório não resolve mais — veja Diagnóstico |
+| `erro no ciclo: ...` | o ciclo levantou exceção (storage, alarme); conta como falha |
 | `Pausado por erros seguidos` | 3 falhas consecutivas; sai religando o toggle |
 
 Bloqueios se recuperam sozinhos quando a condição volta, com uma exceção deliberada: **pausa por
