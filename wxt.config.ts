@@ -13,7 +13,9 @@ export default defineConfig({
   manifest: {
     name: 'Kick Chat Bot',
     permissions: ['storage', 'alarms', 'tabs'],
-    // Todo HTTP para a Kick sai do content script (o SW leva 403 do Cloudflare).
-    host_permissions: ['https://kick.com/*', 'https://*.kick.com/*'],
+    // Todo HTTP para a Kick sai do content script (o SW leva 403 do Cloudflare),
+    // e sai relativo à própria aba: só `kick.com` é necessário. Subdomínio ficou
+    // fora — `files.kick.com` é `<img src>`, que não pede permissão.
+    host_permissions: ['https://kick.com/*'],
   },
 });

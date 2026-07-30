@@ -30,6 +30,12 @@ describe('channelSlugFromUrl', () => {
     expect(channelSlugFromUrl('https://www.kick.com/canal-exemplo')).toBe('canal-exemplo');
   });
 
+  it('recusa segmento que não tem formato de slug', () => {
+    expect(channelSlugFromUrl('https://kick.com/%3Cscript%3E')).toBeNull();
+    expect(channelSlugFromUrl('https://kick.com/canal.exemplo')).toBeNull();
+    expect(channelSlugFromUrl(`https://kick.com/${'a'.repeat(33)}`)).toBeNull();
+  });
+
   it('recusa entrada vazia ou inválida', () => {
     expect(channelSlugFromUrl(undefined)).toBeNull();
     expect(channelSlugFromUrl(null)).toBeNull();

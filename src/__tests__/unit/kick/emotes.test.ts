@@ -98,6 +98,36 @@ describe('normalizeEmoteCatalog', () => {
     ]);
     expect(catalogo.map((e) => e.name)).toEqual(['bom']);
   });
+
+  it('descarta id que não é seguro em URL nem em seletor', () => {
+    const catalogo = normalizeEmoteCatalog([
+      {
+        id: 'Global',
+        emotes: [
+          { id: '../../outro', name: 'travessia' },
+          { id: '1"] , img[src], [x="', name: 'seletor' },
+          { id: 'a'.repeat(33), name: 'longo' },
+          { id: 42, name: 'bom' },
+        ],
+      },
+    ]);
+    expect(catalogo.map((e) => e.name)).toEqual(['bom']);
+  });
+
+  it('descarta nome que quebraria o token da mensagem', () => {
+    const catalogo = normalizeEmoteCatalog([
+      {
+        id: 'Global',
+        emotes: [
+          { id: 1, name: 'fecha] resto solto' },
+          { id: 2, name: 'abre [emote:3:x' },
+          { id: 3, name: 'quebra\nlinha' },
+          { id: 4, name: 'bom' },
+        ],
+      },
+    ]);
+    expect(catalogo.map((e) => e.name)).toEqual(['bom']);
+  });
 });
 
 describe('emoteImageUrl', () => {
