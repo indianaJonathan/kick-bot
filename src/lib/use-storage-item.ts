@@ -21,9 +21,16 @@ export function useStorageItem<T>(item: Observavel<T>): T | undefined {
 
   useEffect(() => {
     let vivo = true;
-    void item.getValue().then((inicial) => {
-      if (vivo) setValor(inicial);
-    });
+    item.getValue().then(
+      (inicial) => {
+        if (vivo) setValor(inicial);
+      },
+      (erro: unknown) => {
+        // Sem isto o popup ficava eternamente no estado "primeira leitura não
+        // chegou", com todos os campos vazios e nenhum motivo em lugar nenhum.
+        console.error('[kick-chat-bot] leitura inicial do storage falhou', erro);
+      },
+    );
     const parar = item.watch((novo) => setValor(novo));
     return () => {
       vivo = false;

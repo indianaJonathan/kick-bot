@@ -90,7 +90,14 @@ export type ProbeReport = { at: number; ok: boolean; entries: ProbeEntry[] };
 export type LogEntry =
   | { at: number; kind: 'sent'; emoteName: string; confirmed: boolean }
   | { at: number; kind: 'failed'; emoteName: string; failure: SendFailure; detail?: string }
-  | { at: number; kind: 'blocked'; status: Status; detail?: string };
+  | { at: number; kind: 'blocked'; status: Status; detail?: string }
+  /**
+   * Exceção do próprio ciclo, e não do envio: storage que rejeitou, alarme que
+   * não criou. Existe porque sem ela esse caso não aparecia em lugar nenhum —
+   * o `void runTick()` engolia a rejeição e o badge seguia verde com o bot
+   * parado, que é a falha nº 4 de volta.
+   */
+  | { at: number; kind: 'error'; detail: string };
 
 export type Runtime = {
   status: Status;

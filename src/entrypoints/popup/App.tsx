@@ -25,8 +25,11 @@ import { channels, config, runtime } from '@/storage';
  * start — nos dois o conserto é recarregar a extensão.
  */
 function falhaDeRpc(erro: unknown): string {
-  const detalhe = erro instanceof Error ? erro.message : String(erro);
-  return `O service worker não respondeu (${detalhe}). Recarregue a extensão em chrome://extensions e tente de novo.`;
+  return `O service worker não respondeu (${detalhar(erro)}). Recarregue a extensão em chrome://extensions e tente de novo.`;
+}
+
+function detalhar(erro: unknown): string {
+  return erro instanceof Error ? erro.message : String(erro);
 }
 
 export default function App() {
@@ -37,15 +40,31 @@ export default function App() {
   const rt = useStorageItem(runtime);
 
   const [sugestao, setSugestao] = useState<ActiveChannel | null>(null);
-  const [erroAoLigar, setErroAoLigar] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+
+  /**
+   * Toda ação do popup é async e sai de um handler síncrono. Com `void` cru, uma
+   * escrita de storage que rejeitasse deixava o clique sem efeito e sem
+   * explicação — o mesmo sintoma que o `powerOn` já tinha. Toda ação passa por
+   * aqui, e o motivo aparece no banner do toggle.
+   */
+  const executar = useCallback((oQue: string, acao: () => Promise<unknown>) => {
+    setErro(null);
+    void acao().catch((causa: unknown) => {
+      setErro(`Não foi possível ${oQue} (${detalhar(causa)}).`);
+    });
+  }, []);
 
   // Detecção da aba ativa: o popup remonta a cada abertura, então isso roda de
   // novo toda vez, que é o comportamento desejado.
   const detectar = useCallback(async () => {
     try {
       setSugestao(await sendMessage('activeChannel', undefined));
-    } catch {
+    } catch (causa) {
+      // O motivo `no-tab` sozinho virava "abra uma aba da Kick", que manda
+      // consertar a coisa errada quando o problema é o service worker.
       setSugestao({ detected: false, reason: 'no-tab' });
+      setErro(falhaDeRpc(causa));
     }
   }, []);
 
@@ -96,30 +115,28 @@ export default function App() {
       <PowerToggle
         runtime={rt}
         impedimento={impedimento}
-        erro={erroAoLigar}
+        erro={erro}
         onLigar={() => {
-          void (async () => {
+          executar('ligar', async () => {
             if (!sugestao?.detected) return;
-            setErroAoLigar(null);
             try {
               const resposta = await sendMessage('powerOn', sugestao.tabId);
-              if (!resposta.ok) setErroAoLigar(resposta.reason ?? 'Não foi possível ligar.');
-            } catch (erro) {
-              // Sem isto a promessa rejeitava em silêncio e o clique parecia
-              // não ter efeito nenhum.
-              setErroAoLigar(falhaDeRpc(erro));
+              if (!resposta.ok) setErro(resposta.reason ?? 'Não foi possível ligar.');
+            } catch (causa) {
+              // RPC tem conserto próprio (recarregar a extensão), e por isso a
+              // mensagem é outra em vez da genérica do `executar`.
+              setErro(falhaDeRpc(causa));
             }
-          })();
+          });
         }}
         onDesligar={() => {
-          void (async () => {
-            setErroAoLigar(null);
+          executar('desligar', async () => {
             try {
               await sendMessage('powerOff', undefined);
-            } catch (erro) {
-              setErroAoLigar(falhaDeRpc(erro));
+            } catch (causa) {
+              setErro(falhaDeRpc(causa));
             }
-          })();
+          });
         }}
       />
 
@@ -127,26 +144,30 @@ export default function App() {
         canais={lista}
         sugestao={sugestao}
         onAdicionar={(slug) => {
-          void (async () => {
+          executar(`adicionar "${slug}"`, async () => {
             await channels.setValue(addChannel(await channels.getValue(), slug, Date.now()));
             await detectar();
-          })();
+          });
         }}
         onRemover={(slug) => {
-          void (async () => {
+          executar(`remover "${slug}"`, async () => {
             await channels.setValue(removeChannel(await channels.getValue(), slug));
             await detectar();
-          })();
+          });
         }}
       />
 
       <RotationList
         rotation={rotation}
         onAlternarHabilitado={(emoteId) => {
-          void editarRotacao((atual) => toggleRotationItem(atual, emoteId));
+          executar('mudar a rotação', () =>
+            editarRotacao((atual) => toggleRotationItem(atual, emoteId)),
+          );
         }}
         onRemover={(emoteId) => {
-          void editarRotacao((atual) => removeFromRotation(atual, emoteId));
+          executar('mudar a rotação', () =>
+            editarRotacao((atual) => removeFromRotation(atual, emoteId)),
+          );
         }}
       />
 
@@ -156,21 +177,26 @@ export default function App() {
         carregando={catalogo.isFetching}
         erro={erroDoCatalogo}
         onRecarregar={() => {
-          void (async () => {
+          executar('recarregar os emotes', async () => {
             await invalidarCatalogo();
             await catalogo.refetch();
-          })();
+          });
         }}
         onAlternar={(emote) => {
-          void editarRotacao((atual) =>
-            isInRotation(atual, emote.id)
-              ? removeFromRotation(atual, emote.id)
-              : addToRotation(atual, emote),
+          executar('mudar a rotação', () =>
+            editarRotacao((atual) =>
+              isInRotation(atual, emote.id)
+                ? removeFromRotation(atual, emote.id)
+                : addToRotation(atual, emote),
+            ),
           );
         }}
       />
 
-      <IntervalField config={cfg} onMudar={(mudanca) => void editarCadencia(mudanca)} />
+      <IntervalField
+        config={cfg}
+        onMudar={(mudanca) => executar('mudar a cadência', () => editarCadencia(mudanca))}
+      />
 
       <StatusPanel runtime={rt} />
 

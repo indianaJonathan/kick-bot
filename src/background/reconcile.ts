@@ -144,7 +144,13 @@ async function aplicar(reason: string, opcoes: ReconcileOptions): Promise<Runtim
   };
 
   await runtime.setValue(next);
-  await paintBadge(next.status);
+  // O badge é espelho, não estado: se pintar falhar, o estado já está gravado e
+  // deixar a rejeição subir transformaria um erro cosmético em ciclo perdido.
+  try {
+    await paintBadge(next.status);
+  } catch (erro) {
+    console.error('[kick-chat-bot] não consegui pintar o badge', erro);
+  }
   if (mudou) {
     console.debug(
       `[kick-chat-bot] ${rt.status} → ${next.status} (${reason})`,

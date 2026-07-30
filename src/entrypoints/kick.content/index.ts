@@ -78,27 +78,44 @@ export default defineContentScript({
     /**
      * `/api/v1/user` devolve a conta inteira, com e-mail, telefone e afins.
      * Lemos **só** o `username`, e nada disso é persistido.
+     *
+     * Deslogado e "a rota não respondeu" não são a mesma coisa, e tratar os dois
+     * como `null` fazia o popup dizer `Parado: você não está logado` por causa de
+     * um 500 ou de um blip de rede — motivo errado na tela é pior que motivo
+     * nenhum. Só 401/403 e resposta sem `username` significam deslogado; qualquer
+     * outra falha mantém o último valor conhecido, e quem denuncia é a falha de
+     * envio, com o motivo cru no log.
      */
     async function consultarUsuario(): Promise<void> {
       try {
         const resposta = await fetch('/api/v1/user', { headers: { accept: 'application/json' } });
-        if (!resposta.ok) {
+        if (resposta.status === 401 || resposta.status === 403) {
           username = null;
+          return;
+        }
+        if (!resposta.ok) {
+          console.warn(`[kick-chat-bot] /api/v1/user respondeu ${resposta.status}`);
           return;
         }
         const corpo: unknown = await resposta.json();
         const valor = (corpo as { username?: unknown } | null)?.username;
         username = typeof valor === 'string' ? valor : null;
-      } catch {
-        username = null;
+      } catch (erro) {
+        console.warn('[kick-chat-bot] /api/v1/user falhou; mantendo o último username', erro);
       }
     }
 
+    /**
+     * Falhar aqui é rotina — service worker dormindo ou extensão recarregada — e
+     * o próximo ciclo resolve, então não há o que tratar. Mas o erro também pode
+     * vir do handler do SW, que roda `reconcile()`: engolir sem dizer nada
+     * apagava a única evidência desse caso.
+     */
     async function enviarHeartbeat(): Promise<void> {
       try {
         await sendMessage('heartbeat', beat());
-      } catch {
-        return; // service worker dormindo ou extensão recarregada
+      } catch (erro) {
+        console.debug('[kick-chat-bot] heartbeat não chegou ao service worker', erro);
       }
     }
   },

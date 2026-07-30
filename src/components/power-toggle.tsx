@@ -18,7 +18,7 @@ type Props = {
   runtime: Runtime | undefined;
   /** `null` quando não há como ligar; o texto é o motivo, mostrado ao usuário. */
   impedimento: string | null;
-  /** Falha da última tentativa de ligar ou desligar. Nunca fica invisível. */
+  /** Falha da última ação do popup, seja ela qual for. Nunca fica invisível. */
   erro: string | null;
   onLigar: () => void;
   onDesligar: () => void;
