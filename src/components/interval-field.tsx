@@ -1,7 +1,7 @@
 import { NumberField } from '@base-ui/react/number-field';
+import { SectionTitle, SegmentButton } from '@/components/ui';
 import { MIN_DELAY_MS } from '@/core/schedule';
 import type { Config, RotationOrder } from '@/core/types';
-import { cn } from '@/lib/utils';
 
 const PISO_EM_SEGUNDOS = MIN_DELAY_MS / 1000;
 
@@ -23,7 +23,7 @@ export function IntervalField({ config, onMudar }: Props) {
 
   return (
     <section className="flex flex-col gap-3 border-border border-t p-4">
-      <h2 className="font-medium text-text-muted text-xs uppercase tracking-wide">Cadência</h2>
+      <SectionTitle>Cadência</SectionTitle>
 
       {/* Empilhados: dois campos lado a lado não cabem em 22rem, porque o input
           do NumberField tem largura intrínseca de 20 caracteres. */}
@@ -46,17 +46,13 @@ export function IntervalField({ config, onMudar }: Props) {
 
       <div className="flex gap-1">
         {(['sequential', 'random'] as RotationOrder[]).map((valor) => (
-          <button
+          <SegmentButton
             key={valor}
-            type="button"
+            active={ordem === valor}
             onClick={() => onMudar({ order: valor })}
-            className={cn(
-              'rounded-md px-2 py-1 text-xs',
-              ordem === valor ? 'bg-accent/20 text-accent' : 'text-text-muted hover:text-text',
-            )}
           >
             {valor === 'sequential' ? 'Em ordem' : 'Aleatório'}
-          </button>
+          </SegmentButton>
         ))}
       </div>
 

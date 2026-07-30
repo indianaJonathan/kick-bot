@@ -1,5 +1,6 @@
 import { RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { SectionTitle, SegmentButton } from '@/components/ui';
 import { isInRotation } from '@/core/rotation';
 import type { EmoteKind, EmoteRef, RotationItem } from '@/core/types';
 import { cn } from '@/lib/utils';
@@ -44,7 +45,7 @@ export function EmotePicker({
   return (
     <section className="flex flex-col gap-2 border-border border-t p-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-medium text-text-muted text-xs uppercase tracking-wide">Emotes</h2>
+        <SectionTitle>Emotes</SectionTitle>
         <button
           type="button"
           onClick={onRecarregar}
@@ -73,17 +74,9 @@ export function EmotePicker({
         <>
           <div className="flex gap-1">
             {GRUPOS.map(({ valor, rotulo }) => (
-              <button
-                key={valor}
-                type="button"
-                onClick={() => setGrupo(valor)}
-                className={cn(
-                  'rounded-md px-2 py-1 text-xs',
-                  grupo === valor ? 'bg-accent/20 text-accent' : 'text-text-muted hover:text-text',
-                )}
-              >
+              <SegmentButton key={valor} active={grupo === valor} onClick={() => setGrupo(valor)}>
                 {rotulo}
-              </button>
+              </SegmentButton>
             ))}
           </div>
 

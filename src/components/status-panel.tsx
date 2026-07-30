@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { SectionTitle } from '@/components/ui';
 import type { LogEntry, Runtime } from '@/core/types';
+import { horaBR } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 type Props = { runtime: Runtime | undefined };
@@ -18,7 +20,7 @@ export function StatusPanel({ runtime }: Props) {
   return (
     <section className="flex flex-col gap-2 border-border border-t p-4">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-medium text-text-muted text-xs uppercase tracking-wide">Atividade</h2>
+        <SectionTitle>Atividade</SectionTitle>
         {faltam !== null && (
           <span className="text-text-muted text-xs">próximo envio em ~{faltam}s</span>
         )}
@@ -36,7 +38,7 @@ export function StatusPanel({ runtime }: Props) {
         <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto">
           {[...log].reverse().map((entrada) => (
             <li key={chave(entrada)} className="flex items-baseline gap-2 text-xs">
-              <span className="shrink-0 text-text-muted tabular-nums">{hora(entrada.at)}</span>
+              <span className="shrink-0 text-text-muted tabular-nums">{horaBR(entrada.at)}</span>
               <Linha entrada={entrada} />
             </li>
           ))}
@@ -83,10 +85,6 @@ function Linha({ entrada }: { entrada: LogEntry }) {
 function chave(entrada: LogEntry): string {
   const alvo = entrada.kind === 'blocked' ? entrada.status : entrada.emoteName;
   return `${entrada.at}-${entrada.kind}-${alvo}`;
-}
-
-function hora(at: number): string {
-  return new Date(at).toLocaleTimeString('pt-BR', { hour12: false });
 }
 
 /** Só liga o relógio quando há contagem para mostrar. */

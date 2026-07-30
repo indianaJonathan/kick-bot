@@ -1,5 +1,7 @@
+import { SectionTitle } from '@/components/ui';
 import type { ProbeReport } from '@/core/types';
 import { SELECTORS, type SelectorKey } from '@/kick/adapter/selectors';
+import { horaBR } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 type Props = { probe: ProbeReport | null };
@@ -12,7 +14,7 @@ type Props = { probe: ProbeReport | null };
 export function Diagnostics({ probe }: Props) {
   return (
     <section className="flex flex-col gap-2 border-border border-t p-4">
-      <h2 className="font-medium text-text-muted text-xs uppercase tracking-wide">Diagnóstico</h2>
+      <SectionTitle>Diagnóstico</SectionTitle>
 
       {!probe ? (
         <p className="text-text-muted text-xs">
@@ -64,9 +66,7 @@ export function Diagnostics({ probe }: Props) {
             })}
           </ul>
 
-          <p className="text-text-muted text-xs">
-            Medido em {new Date(probe.at).toLocaleTimeString('pt-BR', { hour12: false })}.
-          </p>
+          <p className="text-text-muted text-xs">Medido em {horaBR(probe.at)}.</p>
         </>
       )}
     </section>

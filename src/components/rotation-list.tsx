@@ -1,5 +1,6 @@
 import { Switch } from '@base-ui/react/switch';
 import { Trash2 } from 'lucide-react';
+import { SectionTitle } from '@/components/ui';
 import type { RotationItem } from '@/core/types';
 
 type Props = {
@@ -13,9 +14,9 @@ export function RotationList({ rotation, onAlternarHabilitado, onRemover }: Prop
 
   return (
     <section className="flex flex-col gap-2 border-border border-t p-4">
-      <h2 className="font-medium text-text-muted text-xs uppercase tracking-wide">
+      <SectionTitle>
         Rotação {rotation.length > 0 && `· ${habilitados} de ${rotation.length} ativos`}
-      </h2>
+      </SectionTitle>
 
       {rotation.length === 0 ? (
         <p className="text-text-muted text-xs">
