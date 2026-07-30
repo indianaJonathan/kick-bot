@@ -14,6 +14,7 @@ import {
   toggleRotationItem,
 } from '@/core/rotation';
 import type { Config, RotationItem } from '@/core/types';
+import { updateStorageItem } from '@/lib/update-storage-item';
 import { type AlvoDeBusca, invalidarCatalogo, useEmoteCatalog } from '@/lib/use-emote-catalog';
 import { useStorageItem } from '@/lib/use-storage-item';
 import { type ActiveChannel, sendMessage } from '@/messaging';
@@ -81,14 +82,12 @@ export default function App() {
       : (catalogo.error?.message ?? null);
 
   /** Lê o config na hora de escrever, para não gravar em cima de estado velho. */
-  async function editarRotacao(mudar: (atual: RotationItem[]) => RotationItem[]): Promise<void> {
-    const atual = await config.getValue();
-    await config.setValue({ ...atual, rotation: mudar(atual.rotation) });
+  function editarRotacao(mudar: (atual: RotationItem[]) => RotationItem[]): Promise<void> {
+    return updateStorageItem(config, (atual) => ({ ...atual, rotation: mudar(atual.rotation) }));
   }
 
-  async function editarCadencia(mudanca: Partial<Config>): Promise<void> {
-    const atual = await config.getValue();
-    await config.setValue({ ...atual, ...mudanca });
+  function editarCadencia(mudanca: Partial<Config>): Promise<void> {
+    return updateStorageItem(config, (atual) => ({ ...atual, ...mudanca }));
   }
 
   return (
@@ -128,13 +127,13 @@ export default function App() {
         sugestao={sugestao}
         onAdicionar={(slug) => {
           void (async () => {
-            await channels.setValue(addChannel(await channels.getValue(), slug, Date.now()));
+            await updateStorageItem(channels, (l) => addChannel(l, slug, Date.now()));
             await detectar();
           })();
         }}
         onRemover={(slug) => {
           void (async () => {
-            await channels.setValue(removeChannel(await channels.getValue(), slug));
+            await updateStorageItem(channels, (l) => removeChannel(l, slug));
             await detectar();
           })();
         }}

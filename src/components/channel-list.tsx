@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { SectionTitle } from '@/components/ui';
 import type { Channels } from '@/core/types';
 import { normalizeChannelInput } from '@/kick/channel';
 import type { ActiveChannel } from '@/messaging';
@@ -35,7 +36,7 @@ export function ChannelList({ canais, sugestao, onAdicionar, onRemover }: Props)
 
   return (
     <section className="flex flex-col gap-3 p-4">
-      <h2 className="font-medium text-xs uppercase tracking-wide text-text-muted">Canais</h2>
+      <SectionTitle>Canais</SectionTitle>
 
       {/* Sugestão da aba atual: detecta, mas nunca adiciona sozinha. */}
       {sugestao?.detected && !sugestao.saved && (
